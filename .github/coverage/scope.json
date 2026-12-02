@@ -1,0 +1,1 @@
+{"emitFallback":true,"scope":{"src/engine.ts":"module","src/levels.ts":"module","src/main.ts":"module","src/realtime.ts":"module","src/trial.ts":"module","src/viewport.ts":"module"},"fixtureSources":[".github/coverage/tests/fixtures/clockwork-trial.ts"]}
