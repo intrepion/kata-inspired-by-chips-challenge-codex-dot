@@ -1,0 +1,24 @@
+name: Lantern Vault coverage
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix tools/coverage --ignore-scripts
+      - run: node tools/coverage/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Report authored coverage
+        run: node tools/coverage/run.mjs

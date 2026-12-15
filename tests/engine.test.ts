@@ -26,3 +26,29 @@ test('save validation rejects corrupted shapes and bounds inventory progress',()
 test('stage loader rejects unknown tiles before gameplay',()=>{assert.throws(()=>createGame(['#####','#@?E#','#####']),/Invalid stage/);});
 test('twin channels cannot be completed with either crate absent',()=>{for(const row of [2,4]){const rows=[...levels[7].rows];rows[row]=rows[row].replace('O','.');const start=createGame(rows);const queue=[start];const seen=new Set<string>();let won=false;for(let head=0;head<queue.length;head++){const s=queue[head];if(s.status==='won'){won=true;break;}for(const dir of Object.values(directions)){const next=move(s,dir);if(next===s||next.status==='lost')continue;const signature=JSON.stringify([next.tiles,next.player,next.keys,next.gear,next.remaining]);if(!seen.has(signature)){seen.add(signature);queue.push(next);}}}assert.equal(won,false,`crate in row ${row+1} is mandatory`);}});
 test('final vault cannot bypass ember protection',()=>{const rows=levels[8].rows.map(r=>r.replace('F','.'));const queue=[createGame(rows)];const seen=new Set<string>();let won=false;for(let head=0;head<queue.length;head++){const s=queue[head];if(s.status==='won'){won=true;break;}for(const dir of Object.values(directions)){const next=move(s,dir);if(next===s||next.status==='lost')continue;const signature=JSON.stringify([next.tiles,next.player,next.keys,next.gear,next.remaining]);if(!seen.has(signature)){seen.add(signature);queue.push(next);}}}assert.equal(won,false);});
+
+test('an open edge does not wrap the player or spend a turn', () => {
+ const state=createGame(['@.*E','....']);
+ for(const direction of ['left','up'] as const)assert.strictEqual(move(state,direction),state);
+});
+
+test('duplicate gear clears the second tile without duplicating the inventory', () => {
+ const first=move(createGame(['@FF*E']),'right');
+ const second=move(first,'right');
+ assert.deepEqual(second.gear,['F']);
+ assert.equal(second.tiles[2],'.');
+ assert.equal(second.player,2);
+ assert.equal(second.moves,2);
+ assert.equal(first.tiles[2],'F');
+});
+
+test('progress tolerates missing score maps and rejects nonarray completions', () => {
+ assert.deepEqual(parseProgress('{"version":1,"completed":[0],"mute":true}',9),{version:1,completed:[0],best:{},mute:true});
+ assert.deepEqual(parseProgress('{"version":1,"completed":{"0":true},"best":{"0":3}}',9),{version:1,completed:[],best:{},mute:false});
+});
+
+test('undo before the first move returns the same immutable state', () => {
+ const session=new Session(['@.*E']);
+ assert.strictEqual(session.undo(),session.state);
+ assert.equal(session.history.length,0);
+});
