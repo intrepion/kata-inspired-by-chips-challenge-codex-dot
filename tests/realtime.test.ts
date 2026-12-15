@@ -137,3 +137,65 @@ test('pause freezes time and cancels input; resume needs a fresh press',()=>{
  game.resume();game.release('ArrowRight');game.advance(400);assert.equal(game.state.player,14);
  game.press('ArrowRight','right');assert.equal(game.state.player,15);
 });
+
+test('invalid clock deltas are rejected without altering input or timer', () => {
+ const game=new LiveSession(['@.*E']);
+ const before=game.state;
+ for(const elapsed of [-1,NaN,Infinity])assert.throws(()=>game.advance(elapsed),/Invalid elapsed time/);
+ assert.strictEqual(game.state,before);
+ assert.equal(game.ticks,0);
+});
+
+test('can walk to an open edge and cannot wrap, even while a direction is held', () => {
+ const game=new LiveSession(['@.*E','....']);
+ game.press('left','left');
+ game.advance(1000);
+ assert.equal(game.state.player,0);
+ assert.equal(game.state.moves,0);
+ game.release('left');
+ game.advance(50);
+ game.tap('right');
+ assert.equal(game.state.player,1);
+});
+
+test('invalid off-board creature spawns are rejected before simulation', () => {
+ for(const position of [-1,99]){
+  assert.throws(()=>new LiveSession(['@..E'],{creatures:[{position,direction:'left'}]}),/Invalid creature spawn/);
+ }
+});
+
+test('anchors cancel automatic current travel while held movement still works', () => {
+ const game=new LiveSession(['@M>>E']);
+ game.tap('right');
+ assert.deepEqual(game.state.gear,['M']);
+ game.advance(200);
+ game.tap('right');
+ game.advance(1000);
+ assert.equal(game.state.player,2);
+ game.press('right','right');
+ game.advance(450);
+ assert.equal(game.state.status,'won');
+});
+
+test('one held source cannot change directions without releasing first', () => {
+ const game=new LiveSession(['......','..@...','.....E']);
+ game.press('held','right');
+ game.press('held','down');
+ game.advance(200);
+ assert.equal(game.state.player,10);
+ game.release('held');
+ game.advance(200);
+ game.tap('down');
+ assert.equal(game.state.player,16);
+});
+
+test('undo is a no-op when practice history is empty or in a timed trial', () => {
+ const practice=new LiveSession(['@..E'],{practice:true});
+ assert.strictEqual(practice.undo(),practice.state);
+ const trial=new LiveSession(['@..E'],{timeLimit:20});
+ trial.tap('right');
+ const before=trial.state;
+ assert.strictEqual(trial.undo(),before);
+ assert.equal(trial.state.player,1);
+ assert.equal(trial.state.moves,1);
+});
